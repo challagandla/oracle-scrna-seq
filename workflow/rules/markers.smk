@@ -4,11 +4,11 @@ Rule: Marker Genes & Differential Expression
 
 rule markers:
     input:
-        h5ad = "results/merged/06_cluster/clustered.h5ad"
+        h5ad = result_path("merged/06_cluster/clustered.h5ad")
     output:
-        h5ad = "results/merged/07_markers/with_markers.h5ad",
-        csv  = "results/merged/07_markers/cluster_markers.csv",
-        figs = directory("results/merged/07_markers/figures")
+        h5ad = result_path("merged/07_markers/with_markers.h5ad"),
+        csv  = result_path("merged/07_markers/cluster_markers.csv"),
+        figs = directory(result_path("merged/07_markers/figures"))
     params:
         method        = config["markers"]["method"],
         n_genes       = config["markers"]["n_genes"],
@@ -18,7 +18,7 @@ rule markers:
         group1        = config["markers"]["group1"] or "",
         group2        = config["markers"]["group2"] or "",
     log:
-        "logs/merged/07_markers.log"
+        log_path("merged/07_markers.log")
     conda:
         "../../envs/scrna.yaml"
     shell:

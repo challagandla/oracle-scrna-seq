@@ -152,7 +152,7 @@ qc:
 
 batch:
   batch_key: "batch"      # set to "" to skip batch correction
-  method: "harmony"       # harmony | scvi | combat
+  method: "harmony"       # none | harmony | scvi | combat
 
 clustering:
   resolutions: [0.2, 0.4, 0.6, 0.8, 1.0, 1.2]
@@ -162,6 +162,8 @@ annotation:
 ```
 
 Full parameter reference: [`docs/parameters.md`](docs/parameters.md)
+
+Validated public-data example: [`docs/gse221440_glioma_progression.md`](docs/gse221440_glioma_progression.md)
 
 ---
 

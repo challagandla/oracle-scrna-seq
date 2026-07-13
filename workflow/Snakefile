@@ -17,6 +17,19 @@ import pandas as pd
 # ── Config ────────────────────────────────────────────────────────────────────
 configfile: "config/config.yaml"
 
+RESULTS_DIR = str(config.get("results_dir", "results")).rstrip("/")
+LOGS_DIR = str(config.get("logs_dir", "logs")).rstrip("/")
+
+
+def result_path(path):
+    """Return a path rooted in this run's configured results directory."""
+    return f"{RESULTS_DIR}/{path}"
+
+
+def log_path(path):
+    """Return a path rooted in this run's configured log directory."""
+    return f"{LOGS_DIR}/{path}"
+
 # ── Sample sheet ─────────────────────────────────────────────────────────────
 samples = pd.read_csv(config["samples_tsv"], sep="\t", dtype=str)
 SAMPLES  = samples["sample"].tolist()
@@ -40,27 +53,44 @@ else:
     RAW_FASTQ_SAMPLES = []
 
 RAW_FASTQC_HTML = expand(
-    "results/{sample}/raw_fastq_qc/fastqc/{sample}_{read}_fastqc.html",
+    result_path("{sample}/raw_fastq_qc/fastqc/{sample}_{read}_fastqc.html"),
     sample=RAW_FASTQ_SAMPLES,
     read=["R1", "R2"],
 )
 RAW_FASTQC_ZIP = expand(
-    "results/{sample}/raw_fastq_qc/fastqc/{sample}_{read}_fastqc.zip",
+    result_path("{sample}/raw_fastq_qc/fastqc/{sample}_{read}_fastqc.zip"),
     sample=RAW_FASTQ_SAMPLES,
     read=["R1", "R2"],
 )
 FASTQ_SCREEN_TEXT = expand(
-    "results/{sample}/raw_fastq_qc/fastq_screen/{sample}_{read}_screen.txt",
+    result_path("{sample}/raw_fastq_qc/fastq_screen/{sample}_{read}_screen.txt"),
     sample=RAW_FASTQ_SAMPLES,
     read=["R1", "R2"],
 )
 FASTQ_SCREEN_HTML = expand(
-    "results/{sample}/raw_fastq_qc/fastq_screen/{sample}_{read}_screen.html",
+    result_path("{sample}/raw_fastq_qc/fastq_screen/{sample}_{read}_screen.html"),
     sample=RAW_FASTQ_SAMPLES,
     read=["R1", "R2"],
 )
 RAW_FASTQ_QC_TARGETS = RAW_FASTQC_HTML + FASTQ_SCREEN_TEXT + FASTQ_SCREEN_HTML
-MULTIQC_REPORT = "results/multiqc/multiqc_report.html"
+MULTIQC_REPORT = result_path("multiqc/multiqc_report.html")
+
+TRAJECTORY_ENABLED = bool(
+    config.get("trajectory", {}).get("run_paga")
+    or config.get("trajectory", {}).get("loom_file")
+)
+TRAJECTORY_H5AD = result_path("merged/09_trajectory/trajectory.h5ad")
+TRAJECTORY_TARGETS = [TRAJECTORY_H5AD] if TRAJECTORY_ENABLED else []
+
+TERTIARY_ENABLED = bool(config.get("tertiary", {}).get("enabled", False))
+TERTIARY_REPORT = result_path("merged/10_tertiary/report.html")
+TERTIARY_SUMMARY = result_path("merged/10_tertiary/summary.json")
+TERTIARY_TARGETS = [TERTIARY_REPORT, TERTIARY_SUMMARY] if TERTIARY_ENABLED else []
+TERTIARY_INPUT = (
+    TRAJECTORY_H5AD
+    if TRAJECTORY_ENABLED
+    else result_path("merged/08_annotate/annotated.h5ad")
+)
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 def get_sample_path(wildcards):
@@ -79,10 +109,14 @@ def get_raw_fastq(wildcards, column):
 
 def use_rep():
     """Determine embedding key based on batch correction choice."""
-    if not config["batch"]["batch_key"]:
+    if config["batch"]["method"] == "none" or not config["batch"]["batch_key"]:
         return "X_pca"
     method = config["batch"]["method"]
-    return {"harmony": "X_pca_corrected", "scvi": "X_scVI", "combat": "X_pca"}[method]
+    return {
+        "harmony": "X_pca_corrected",
+        "scvi": "X_scVI",
+        "combat": "X_pca_corrected",
+    }[method]
 
 # ── Include rule modules ──────────────────────────────────────────────────────
 include: "rules/raw_fastq_qc.smk"
@@ -96,6 +130,7 @@ include: "rules/cluster.smk"
 include: "rules/markers.smk"
 include: "rules/annotate.smk"
 include: "rules/trajectory.smk"
+include: "rules/tertiary.smk"
 include: "rules/report.smk"
 
 # ── Default target ────────────────────────────────────────────────────────────
@@ -103,21 +138,23 @@ rule all:
     input:
         RAW_FASTQ_QC_TARGETS,
         # Per-sample QC + doublet removal
-        expand("results/{sample}/01_doublets/no_doublets.h5ad", sample=SAMPLES),
+        expand(result_path("{sample}/01_doublets/no_doublets.h5ad"), sample=SAMPLES),
         # Merged & normalized
-        "results/merged/02_normalize/normalized.h5ad",
+        result_path("merged/02_normalize/normalized.h5ad"),
         # HVG + PCA
-        "results/merged/03_hvg_pca/hvg_pca.h5ad",
+        result_path("merged/03_hvg_pca/hvg_pca.h5ad"),
         # Batch-corrected (or copy if no batch)
-        "results/merged/04_batch/batch_corrected.h5ad",
+        result_path("merged/04_batch/batch_corrected.h5ad"),
         # Embedding
-        "results/merged/05_embedding/embedded.h5ad",
+        result_path("merged/05_embedding/embedded.h5ad"),
         # Clustering
-        "results/merged/06_cluster/clustered.h5ad",
+        result_path("merged/06_cluster/clustered.h5ad"),
         # Marker genes
-        "results/merged/07_markers/with_markers.h5ad",
+        result_path("merged/07_markers/with_markers.h5ad"),
         # Cell type annotation
-        "results/merged/08_annotate/annotated.h5ad",
+        result_path("merged/08_annotate/annotated.h5ad"),
+        TRAJECTORY_TARGETS,
+        TERTIARY_TARGETS,
         # HTML reports
-        "results/report.html",
+        result_path("report.html"),
         MULTIQC_REPORT,

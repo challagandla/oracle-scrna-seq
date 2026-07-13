@@ -4,15 +4,15 @@ Rule: Trajectory analysis (PAGA + scVelo) — optional
 
 rule trajectory:
     input:
-        h5ad = "results/merged/08_annotate/annotated.h5ad"
+        h5ad = result_path("merged/08_annotate/annotated.h5ad")
     output:
-        h5ad = "results/merged/09_trajectory/trajectory.h5ad",
-        figs = directory("results/merged/09_trajectory/figures")
+        h5ad = TRAJECTORY_H5AD,
+        figs = directory(result_path("merged/09_trajectory/figures"))
     params:
         paga      = "--paga" if config["trajectory"]["run_paga"] else "",
         loom_file = config["trajectory"]["loom_file"] or "",
     log:
-        "logs/merged/09_trajectory.log"
+        log_path("merged/09_trajectory.log")
     conda:
         "../../envs/scrna.yaml"
     shell:

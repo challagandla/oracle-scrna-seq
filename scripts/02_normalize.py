@@ -35,13 +35,16 @@ sc.settings.verbosity = 1
 def plot_count_dist(adata, title, path):
     fig, axes = plt.subplots(1, 2, figsize=(9, 3.5))
     import scipy.sparse as sp
-    data = adata.X.toarray() if sp.issparse(adata.X) else np.array(adata.X)
-    cell_sums = data.sum(axis=1)
+    if sp.issparse(adata.X):
+        cell_sums = np.asarray(adata.X.sum(axis=1)).ravel()
+        gene_means = np.asarray(adata.X.mean(axis=0)).ravel()
+    else:
+        data = np.asarray(adata.X)
+        cell_sums = data.sum(axis=1)
+        gene_means = data.mean(axis=0)
     axes[0].hist(cell_sums, bins=60, color="steelblue", edgecolor="none", alpha=0.8)
     axes[0].set_xlabel("Total counts per cell"); axes[0].set_title("Library sizes")
 
-    # Random sample of genes
-    gene_means = data.mean(axis=0)
     axes[1].hist(np.log1p(gene_means), bins=60, color="salmon", edgecolor="none", alpha=0.8)
     axes[1].set_xlabel("log(mean count + 1)"); axes[1].set_title("Gene mean expression")
 

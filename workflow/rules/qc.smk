@@ -6,9 +6,9 @@ rule qc:
     input:
         h5 = get_sample_path
     output:
-        h5ad  = "results/{sample}/00_qc/qc_filtered.h5ad",
-        stats = "results/{sample}/00_qc/qc_stats.json",
-        figs  = directory("results/{sample}/00_qc/figures")
+        h5ad  = result_path("{sample}/00_qc/qc_filtered.h5ad"),
+        stats = result_path("{sample}/00_qc/qc_stats.json"),
+        figs  = directory(result_path("{sample}/00_qc/figures"))
     params:
         mt_prefix   = lambda _: config.get("mt_prefix") or
                       ("mt-" if config["species"] == "mouse" else "MT-"),
@@ -20,11 +20,10 @@ rule qc:
         mad_genes   = config["qc"]["mad_genes"],
         mad_mt      = config["qc"]["mad_mt"],
         mt_hard     = config["qc"]["mt_hard"],
-        min_cells   = config["qc"]["min_cells"],
         min_counts  = config["qc"]["min_counts"],
         min_genes   = config["qc"]["min_genes"],
     log:
-        "logs/{sample}/00_qc.log"
+        log_path("{sample}/00_qc.log")
     conda:
         "../../envs/scrna.yaml"
     shell:
@@ -39,7 +38,7 @@ rule qc:
             --mad-genes {params.mad_genes} \
             --mad-mt {params.mad_mt} \
             --mt-hard {params.mt_hard} \
-            --min-cells {params.min_cells} \
+            --min-cells 0 \
             --min-counts {params.min_counts} \
             --min-genes {params.min_genes} \
         > {log} 2>&1

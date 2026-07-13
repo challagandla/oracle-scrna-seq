@@ -4,14 +4,18 @@ Rule: HTML summary report
 
 rule report:
     input:
-        annotated = "results/merged/08_annotate/annotated.h5ad",
-        qc_figs   = expand("results/{sample}/00_qc/figures", sample=SAMPLES),
-        clust_csv = "results/merged/06_cluster/clustering_summary.csv",
-        markers   = "results/merged/07_markers/cluster_markers.csv",
+        annotated = result_path("merged/08_annotate/annotated.h5ad"),
+        qc_figs   = expand(result_path("{sample}/00_qc/figures"), sample=SAMPLES),
+        clust_csv = result_path("merged/06_cluster/clustering_summary.csv"),
+        markers   = result_path("merged/07_markers/cluster_markers.csv"),
+        downstream = TRAJECTORY_TARGETS + TERTIARY_TARGETS,
     output:
-        html = "results/report.html"
+        html = result_path("report.html")
+    params:
+        samples_tsv = config["samples_tsv"],
+        results_dir = RESULTS_DIR,
     log:
-        "logs/report.log"
+        log_path("report.log")
     conda:
         "../../envs/scrna.yaml"
     shell:
@@ -20,7 +24,8 @@ rule report:
             --annotated {input.annotated} \
             --markers   {input.markers} \
             --clust-csv {input.clust_csv} \
-            --samples-tsv config/samples.tsv \
+            --samples-tsv {params.samples_tsv} \
+            --results-dir {params.results_dir} \
             --out {output.html} \
         > {log} 2>&1
         """

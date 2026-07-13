@@ -2,8 +2,9 @@
 """
 Step 04 — Batch Correction
 ============================
-Harmony (default), scVI, or ComBat.
-If no --batch-key is provided the input is copied unchanged.
+Harmony (default), scVI, ComBat, or an explicit no-correction pass-through.
+If ``--method none`` is selected or no ``--batch-key`` is provided, the input
+is copied unchanged.
 
 Outputs
 -------
@@ -66,8 +67,13 @@ def combat(adata, batch_key):
     sc.pp.combat(adata, key=batch_key)
     # Re-run PCA on corrected expression
     hvg_mask = adata.var.get("highly_variable", np.ones(adata.n_vars, dtype=bool))
-    sc.tl.pca(adata[:, hvg_mask], n_comps=50, svd_solver="arpack")
-    adata.obsm["X_pca_corrected"] = adata.obsm["X_pca"].copy()
+    corrected_hvg = adata[:, np.asarray(hvg_mask, dtype=bool)].copy()
+    sc.pp.scale(corrected_hvg, max_value=10)
+    n_comps = min(50, corrected_hvg.n_obs - 1, corrected_hvg.n_vars - 1)
+    if n_comps < 2:
+        sys.exit("ComBat PCA requires at least 3 cells and 3 selected genes.")
+    sc.tl.pca(corrected_hvg, n_comps=n_comps, svd_solver="arpack")
+    adata.obsm["X_pca_corrected"] = corrected_hvg.obsm["X_pca"].copy()
     print("ComBat correction applied → X_pca_corrected")
 
 
@@ -77,8 +83,9 @@ def main(args):
 
     adata = load_adata(args.input)
 
-    if not args.batch_key:
-        print("No batch key provided — skipping batch correction.")
+    if args.method == "none" or not args.batch_key:
+        reason = "method=none" if args.method == "none" else "no batch key provided"
+        print(f"Skipping batch correction ({reason}).")
         save_adata(adata, os.path.join(args.out, "batch_corrected.h5ad"))
         return
 
@@ -115,7 +122,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("input")
     p.add_argument("--out",        default="results/merged/04_batch")
-    p.add_argument("--method",     choices=["harmony", "scvi", "combat"],
+    p.add_argument("--method",     choices=["none", "harmony", "scvi", "combat"],
                    default="harmony")
     p.add_argument("--batch-key",  default="")
     p.add_argument("--n-latent",   type=int, default=30)

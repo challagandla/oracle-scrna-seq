@@ -61,3 +61,16 @@ _tmp_*
 *.pem
 *.key
 secrets.yaml
+
+# ── Local agent/code-intelligence context (never commit) ──────────────────
+AGENTS.md
+CLAUDE.md
+MEMORY.md
+memory.md
+handoff*.md
+.claude/
+.codex/
+.gitnexus/
+.graphifyignore
+graphify-out/
+.gitignore.bak-*

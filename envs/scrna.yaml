@@ -14,6 +14,7 @@ dependencies:
   - matplotlib>=3.8
   - seaborn>=0.13
   - statsmodels>=0.14
+  - scikit-misc>=0.3       # required by Scanpy's seurat_v3 HVG flavor
 
   # ── AnnData / scanpy ecosystem ──────────────────────────────
   - anndata>=0.10
@@ -37,6 +38,7 @@ dependencies:
 
     # Batch correction
     - harmonypy>=0.0.9
+    - scvi-tools>=1.1
 
     # Differential expression
     - pydeseq2>=0.4.9

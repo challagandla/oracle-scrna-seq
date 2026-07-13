@@ -1,0 +1,7 @@
+{
+  "immune_activation": ["Stat1", "Tnf", "Cxcl9", "Cxcl10", "Ifit1", "Ifit3", "Isg15"],
+  "immunosuppression": ["Lgals3", "Apoc1", "Id2", "Mif", "Arg1", "Il10", "Cd274"],
+  "antigen_presentation": ["Cd74", "H2-Aa", "H2-Ab1", "H2-Eb1", "B2m", "Tap1"],
+  "t_cell_recruitment": ["Ccl5", "Cxcl9", "Cxcl10", "Cxcl11", "Icam1", "Ccl2"],
+  "trem2_macrophage": ["Trem2", "Apoe", "Tyrobp", "Lpl", "Cst7", "Spp1"]
+}

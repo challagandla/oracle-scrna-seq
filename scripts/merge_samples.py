@@ -44,7 +44,13 @@ def main(args):
     merged = ad.concat(adatas, join="outer", fill_value=0)
     merged.obs_names_make_unique()
     merged.var_names_make_unique()
-    print(f"\nMerged: {merged.n_obs:,} cells × {merged.n_vars:,} genes")
+    n_genes_before = merged.n_vars
+    if args.min_cells > 0:
+        sc.pp.filter_genes(merged, min_cells=args.min_cells)
+    print(
+        f"\nMerged: {merged.n_obs:,} cells × {merged.n_vars:,} genes "
+        f"(global min_cells={args.min_cells}; before={n_genes_before:,})"
+    )
 
     save_adata(merged, os.path.join(args.out, "merged.h5ad"))
 
@@ -54,4 +60,6 @@ if __name__ == "__main__":
     p.add_argument("--samples-tsv",  required=True)
     p.add_argument("--input-dir",    default="results")
     p.add_argument("--out",          default="results/merged/00_merged")
+    p.add_argument("--min-cells",    type=int, default=20,
+                   help="Filter genes once after all samples are merged")
     main(p.parse_args())

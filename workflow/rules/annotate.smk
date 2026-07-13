@@ -4,17 +4,17 @@ Rule: Cell Type Annotation
 
 rule annotate:
     input:
-        h5ad = "results/merged/07_markers/with_markers.h5ad"
+        h5ad = result_path("merged/07_markers/with_markers.h5ad")
     output:
-        h5ad = "results/merged/08_annotate/annotated.h5ad",
-        figs = directory("results/merged/08_annotate/figures")
+        h5ad = result_path("merged/08_annotate/annotated.h5ad"),
+        figs = directory(result_path("merged/08_annotate/figures"))
     params:
         markers_json     = config["annotation"]["markers_json"] or "",
         celltypist       = "--celltypist" if config["annotation"]["celltypist"] else "",
         celltypist_model = config["annotation"]["celltypist_model"],
         manual_tsv       = config["annotation"]["manual_tsv"] or "",
     log:
-        "logs/merged/08_annotate.log"
+        log_path("merged/08_annotate.log")
     conda:
         "../../envs/scrna.yaml"
     shell:

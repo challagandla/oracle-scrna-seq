@@ -125,9 +125,10 @@ def main(args):
     n_samples  = str(len(samples))
     n_clusters = str(adata.obs["leiden"].nunique() if "leiden" in adata.obs.columns else "—")
 
+    results_dir = args.results_dir or os.path.dirname(os.path.abspath(args.out))
     figs_html = "\n".join(
         img_tag(p, cap)
-        for p, cap in collect_figures("results")
+        for p, cap in collect_figures(results_dir)
     )
 
     top_markers = (markers.groupby("cluster")
@@ -159,4 +160,6 @@ if __name__ == "__main__":
     p.add_argument("--clust-csv",   required=True)
     p.add_argument("--samples-tsv", required=True)
     p.add_argument("--out",         default="results/report.html")
+    p.add_argument("--results-dir", default="",
+                   help="Figure search root (defaults to the report directory)")
     main(p.parse_args())

@@ -49,23 +49,39 @@ def find_markers(adata, cluster_key, method, n_genes, logfc_min, pct_min):
         min_in_group_fraction=pct_min,
         min_fold_change=2 ** logfc_min,
         max_out_group_fraction=0.5,
+        key_added="rank_genes_groups_filtered",
     )
+    # Keep the full, H5AD-safe ranking under Scanpy's canonical key. The
+    # filtered object contains NaN placeholders mixed with strings and is used
+    # transiently for export/plots before being removed prior to serialization.
+    adata.uns["marker_filter"] = {
+        "min_in_group_fraction": float(pct_min),
+        "min_log2_fold_change": float(logfc_min),
+        "max_out_group_fraction": 0.5,
+    }
     print(f"Marker detection complete for {adata.obs[cluster_key].nunique()} clusters")
 
 
-def markers_to_df(adata, n_genes):
-    groups = list(adata.uns["rank_genes_groups"]["names"].dtype.names)
+def markers_to_df(adata, n_genes, key="rank_genes_groups"):
+    groups = list(adata.uns[key]["names"].dtype.names)
     rows   = []
-    rgg    = adata.uns["rank_genes_groups"]
+    rgg    = adata.uns[key]
+    pts    = rgg.get("pts", adata.uns["rank_genes_groups"].get("pts"))
     for g in groups:
         for i in range(min(n_genes, len(rgg["names"][g]))):
+            gene = rgg["names"][g][i]
+            if pd.isna(gene) or not str(gene).strip():
+                continue
+            pct_grp = np.nan
+            if isinstance(pts, pd.DataFrame) and gene in pts.index and g in pts.columns:
+                pct_grp = pts.loc[gene, g]
             rows.append({
                 "cluster":  g,
-                "gene":     rgg["names"][g][i],
+                "gene":     gene,
                 "score":    rgg["scores"][g][i],
                 "log2FC":   rgg["logfoldchanges"][g][i],
                 "padj":     rgg["pvals_adj"][g][i],
-                "pct_grp":  rgg.get("pts", {}).get(g, [np.nan]*n_genes)[i],
+                "pct_grp":  pct_grp,
             })
     return pd.DataFrame(rows)
 
@@ -138,10 +154,24 @@ def pseudobulk_de(adata, cluster_key, condition_key, group1, group2, de_dir):
         meta_df[condition_key] = meta_df[condition_key].astype("category")
 
         try:
-            dds  = DeseqDataSet(counts=counts_df, metadata=meta_df,
-                                design_factors=condition_key, quiet=True)
+            try:
+                dds = DeseqDataSet(
+                    counts=counts_df,
+                    metadata=meta_df,
+                    design=f"~{condition_key}",
+                    quiet=True,
+                )
+            except TypeError:
+                # PyDESeq2 <0.5 used ``design_factors`` instead of ``design``.
+                dds = DeseqDataSet(
+                    counts=counts_df,
+                    metadata=meta_df,
+                    design_factors=condition_key,
+                    quiet=True,
+                )
             dds.deseq2()
-            stat = DeseqStats(dds, contrast=[condition_key, group1, group2], quiet=True)
+            # PyDESeq2 contrast order is tested level, then reference level.
+            stat = DeseqStats(dds, contrast=[condition_key, group2, group1], quiet=True)
             stat.summary()
             res  = stat.results_df.sort_values("padj")
             out  = os.path.join(de_dir, f"pseudobulk_cluster_{cluster}.csv")
@@ -167,24 +197,25 @@ def main(args):
                  n_genes=args.n_genes, logfc_min=args.logfc_min,
                  pct_min=args.pct_min)
 
-    df = markers_to_df(adata, n_genes=args.n_genes)
+    marker_key = "rank_genes_groups_filtered"
+    df = markers_to_df(adata, n_genes=args.n_genes, key=marker_key)
     df.to_csv(os.path.join(args.out, "cluster_markers.csv"), index=False)
 
     # ── Visualizations ────────────────────────────────────────
     try:
-        plot_dotplot(adata, cluster_key, n_genes=5,
+        plot_dotplot(adata, cluster_key, n_genes=5, key=marker_key,
                      path=os.path.join(fig_dir, "01_markers_dotplot.png"))
     except Exception as e:
         print(f"Dotplot failed: {e}")
 
     try:
-        plot_heatmap(adata, cluster_key, n_genes=5,
+        plot_heatmap(adata, cluster_key, n_genes=5, key=marker_key,
                      path=os.path.join(fig_dir, "02_markers_heatmap.png"))
     except Exception as e:
         print(f"Heatmap failed: {e}")
 
     try:
-        plot_stacked_violin(adata, cluster_key, n_genes=3,
+        plot_stacked_violin(adata, cluster_key, n_genes=3, key=marker_key,
                             path=os.path.join(fig_dir, "03_markers_stacked_violin.png"))
     except Exception as e:
         print(f"Stacked violin failed: {e}")
@@ -205,6 +236,7 @@ def main(args):
                       args.group1, args.group2,
                       os.path.join(args.out, "DE"))
 
+    adata.uns.pop(marker_key, None)
     save_adata(adata, os.path.join(args.out, "with_markers.h5ad"))
 
 
