@@ -631,7 +631,7 @@ def validate_barcode_order(barcodes: Sequence[str], metadata: pd.DataFrame) -> N
     if metadata_ids != source_barcodes:
         mismatch = next(
             index
-            for index, pair in enumerate(zip(metadata_ids, source_barcodes))
+            for index, pair in enumerate(zip(metadata_ids, source_barcodes, strict=True))
             if pair[0] != pair[1]
         )
         raise PreparationError(
@@ -646,7 +646,7 @@ def validate_barcode_order(barcodes: Sequence[str], metadata: pd.DataFrame) -> N
             )
         mismatch = next(
             index
-            for index, pair in enumerate(zip(barcodes, metadata_ids))
+            for index, pair in enumerate(zip(barcodes, metadata_ids, strict=True))
             if pair[0] != pair[1]
         )
         raise PreparationError(

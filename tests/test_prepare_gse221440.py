@@ -116,7 +116,7 @@ def tiny_published_inputs(tmp_path: Path) -> dict[str, object]:
     with gzip.open(matrix_dir / "barcodes.tsv.gz", "wt", encoding="utf-8") as handle:
         handle.write("\n".join(barcodes) + "\n")
     with gzip.open(matrix_dir / "features.tsv.gz", "wt", encoding="utf-8") as handle:
-        for gene_id, symbol in zip(gene_ids, gene_symbols):
+        for gene_id, symbol in zip(gene_ids, gene_symbols, strict=True):
             handle.write(f"{gene_id}\t{symbol}\n")
 
     entries: list[tuple[int, int, float]] = []

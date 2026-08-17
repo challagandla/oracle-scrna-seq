@@ -390,7 +390,7 @@ def plot_umaps(
     fig, axes = plt.subplots(nrows, ncols, figsize=(5 * ncols, 4.5 * nrows), squeeze=False)
     colors = sns.color_palette("colorblind", n_colors=len(groups))
     group_values = adata.obs[group_key].astype(str).to_numpy()
-    for ax, group, color in zip(axes.flat, groups, colors):
+    for ax, group, color in zip(axes.flat, groups, colors, strict=False):
         selected = group_values == group
         ax.scatter(coordinates[:, 0], coordinates[:, 1], s=1.5, c="#d9d9d9", alpha=0.25)
         ax.scatter(coordinates[selected, 0], coordinates[selected, 1], s=3, c=[color], alpha=0.75)
