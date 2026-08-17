@@ -30,7 +30,6 @@ rule qc:
         mad_genes   = config["qc"]["mad_genes"],
         mad_mt      = config["qc"]["mad_mt"],
         mt_hard     = config["qc"]["mt_hard"],
-        min_cells   = config["qc"]["min_cells"],
         min_counts  = config["qc"]["min_counts"],
         min_genes   = config["qc"]["min_genes"],
     log:

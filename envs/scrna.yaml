@@ -14,7 +14,7 @@ dependencies:
   - matplotlib>=3.8
   - seaborn>=0.13
   - statsmodels>=0.14
-  - scikit-misc>=0.3
+  - scikit-misc>=0.3       # required by Scanpy's seurat_v3 HVG flavor
   - scikit-learn>=1.4
 
   # ── AnnData / scanpy ecosystem ──────────────────────────────

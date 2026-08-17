@@ -1,0 +1,12 @@
+{
+  "Homeostatic microglia": ["P2ry12", "Tmem119", "Sall1", "Hexb", "Cx3cr1"],
+  "Activated microglia": ["Apoe", "Lpl", "Cst7", "Spp1", "Trem2"],
+  "Macrophage": ["Adgre1", "Cd68", "Csf1r", "Lgals3", "Apoc1"],
+  "Inflammatory monocyte": ["Ly6c2", "Ccr2", "S100a8", "S100a9", "Lyz2"],
+  "T cell": ["Cd3d", "Cd3e", "Trbc1", "Lck", "Lat"],
+  "CD4 T cell": ["Cd4", "Il7r", "Ltb", "Ccr7", "Malat1"],
+  "CD8 T cell": ["Cd8a", "Cd8b1", "Ccl5", "Gzmk", "Nkg7"],
+  "NK cell": ["Nkg7", "Ncr1", "Klrd1", "Prf1", "Gzmb"],
+  "B cell": ["Ms4a1", "Cd79a", "Cd79b", "Cd74", "H2-Aa"],
+  "Neutrophil": ["S100a8", "S100a9", "Ly6g", "Csf3r", "Retnlg"]
+}

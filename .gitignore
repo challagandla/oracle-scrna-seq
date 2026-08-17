@@ -69,9 +69,13 @@ secrets.yaml
 .claude/
 .codex/
 .gitnexus/
+.graphifyignore
 graphify-out/
 AGENTS.md
 CLAUDE.md
+MEMORY.md
+memory.md
 handoff*.md
 .cache/
 .test/
+.gitignore.bak-*

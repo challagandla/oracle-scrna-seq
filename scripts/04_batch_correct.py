@@ -2,8 +2,9 @@
 """
 Step 04 — Batch Correction
 ============================
-Harmony (default), scVI, or ComBat.
-If no --batch-key is provided the input is copied unchanged.
+Harmony (default), scVI, ComBat, or an explicit no-correction pass-through.
+If ``--method none`` is selected or no ``--batch-key`` is provided, the input
+is copied unchanged.
 
 Outputs
 -------

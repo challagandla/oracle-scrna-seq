@@ -6,8 +6,8 @@
 
 # ── Input ────────────────────────────────────────────────────
 samples_tsv: "config/samples.tsv"   # sample sheet (see below)
-results_dir: "results"
-logs_dir: "logs"
+results_dir: "results"              # namespace runs, e.g. results/<project>-<date>/analysis
+logs_dir: "logs"                    # may also live under a dated project directory
 random_seed: 42
 
 # Optional scheduler overrides. Rule defaults are declared in workflow/Snakefile.
@@ -45,14 +45,15 @@ qc:
   mad_genes:    5         # MAD multiplier for gene counts (log-scale)
   mad_mt:       3         # MAD multiplier for mitochondrial %
   mt_hard:      8         # hard MT% ceiling (raise to 15 for neurons)
-  min_cells:    20        # gene must appear in ≥ this many cells
+  min_cells:    20        # global gene filter applied once after sample merge
   min_counts:   500       # hard minimum counts per cell (doublet-safe floor)
   min_genes:    200       # hard minimum genes per cell
 
 # ── Step 01 — Doublet Detection ──────────────────────────────
 doublets:
-  method: "scrublet"      # "scrublet" | "scdblfinder"
-  expected_rate: 0.06     # prior rate per capture; passed to Scrublet or scDblFinder dbr
+  method: "scrublet"      # "scrublet" | "scdblfinder" | "precomputed"
+  expected_rate: 0.06     # expected doublet rate per lane (10X: ~0.8% per 1000 cells)
+  precomputed_key: "source_doublet"  # obs column used when method=precomputed
 
 # ── Step 02 — Normalization ───────────────────────────────────
 normalization:
@@ -69,7 +70,7 @@ hvg_pca:
 # ── Step 04 — Batch Correction ───────────────────────────────
 batch:
   batch_key: ""           # obs column with batch labels; "" = skip
-  method: "harmony"       # "harmony" | "scvi" | "combat"
+  method: "harmony"       # "none" | "harmony" | "scvi" | "combat"
   n_latent: 30            # scVI latent dimensions
 
 # ── Step 05 — Neighbors & UMAP ───────────────────────────────
@@ -122,3 +123,16 @@ trajectory:
   loom_file: ""           # path to velocyto .loom; "" = skip scVelo
   barcode_map_tsv: ""     # optional analysis_barcode/loom_barcode mapping TSV
   min_shared_cells: 100
+
+# ── Step 10 — Tertiary biological analysis (optional) ─────────────
+tertiary:
+  enabled: false
+  group_key: "condition"
+  group_order: []         # ordered progression/condition labels
+  baseline: ""            # defaults to first group in group_order
+  cell_type_key: ""       # auto: source_cell_type, manual, CellTypist, predicted
+  modules_json: ""        # optional {module_name: [gene, ...]}
+  project_title: ""
+  accession: ""
+  study_url: ""
+  paper_url: ""

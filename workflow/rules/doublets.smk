@@ -20,6 +20,7 @@ rule doublets:
         method        = config["doublets"]["method"],
         expected_rate = config["doublets"]["expected_rate"],
         seed          = config.get("random_seed", 42),
+        precomputed_key = config["doublets"].get("precomputed_key", "source_doublet"),
     log:
         log_path("{sample}/01_doublets.log")
     conda:
@@ -37,5 +38,6 @@ rule doublets:
             --method {params.method:q} \
             --expected-rate {params.expected_rate} \
             --seed {params.seed} \
+            --precomputed-key {params.precomputed_key} \
         > {log:q} 2>&1
         """

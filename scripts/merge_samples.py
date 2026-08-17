@@ -83,8 +83,10 @@ def main(args):
         sc.pp.filter_genes(merged, min_cells=args.min_cells)
     if merged.n_vars == 0:
         raise ValueError("Global gene filtering removed every gene")
-    print(f"\nMerged: {merged.n_obs:,} cells × {merged.n_vars:,} genes")
-    print(f"Global gene filter: {n_genes_before:,} → {merged.n_vars:,} genes")
+    print(
+        f"\nMerged: {merged.n_obs:,} cells × {merged.n_vars:,} genes "
+        f"(global min_cells={args.min_cells}; before={n_genes_before:,})"
+    )
 
     save_adata(merged, os.path.join(args.out, "merged.h5ad"))
 
@@ -94,5 +96,6 @@ if __name__ == "__main__":
     p.add_argument("--samples-tsv",  required=True)
     p.add_argument("--input-dir",    default="results")
     p.add_argument("--out",          default="results/merged/00_merged")
-    p.add_argument("--min-cells",    type=int, default=20)
+    p.add_argument("--min-cells",    type=int, default=20,
+                   help="Filter genes once after all samples are merged")
     main(p.parse_args())
