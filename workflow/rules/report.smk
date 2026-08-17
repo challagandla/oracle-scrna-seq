@@ -30,7 +30,7 @@ rule report:
             "envs/r_env.yaml",
             "envs/raw_fastq_qc.yaml",
         ],
-        downstream = TRAJECTORY_TARGETS,
+        downstream = TRAJECTORY_TARGETS + TERTIARY_TARGETS,
         code = ["scripts/make_report.py"]
     output:
         html = result_path("report.html"),

@@ -68,6 +68,7 @@ neighbors/UMAP -> Leiden diagnostics + configured resolution
 cluster markers -> guarded pseudobulk DE -> optional annotation
         |
         +-- optional PAGA / scVelo
+        +-- optional tertiary group-aware analysis
         |
         v
 HTML report + tables + H5AD objects + run manifest
@@ -84,6 +85,7 @@ HTML report + tables + H5AD objects + run manifest
 - Annotation is opt-in. An incompatible marker dictionary fails fast at the coverage check; weak cluster scores, score margins, or classifier confidence remain `Unknown`. A manual map must cover every cluster and may explicitly assign `Unknown`.
 - Cell-type composition tables are descriptive. Replicate-aware differential-abundance testing is outside the workflow.
 - PAGA and RNA velocity are optional hypothesis-generating analyses with strict biological and identifier requirements.
+- Tertiary group-aware analysis is opt-in and keeps descriptive, sample-level evidence separate from cell-level inference; when a cohort has one pooled library per group, it reports effect sizes and pseudo-progression without treating cells as independent replicates.
 
 ## Main outputs at the default paths
 
@@ -98,6 +100,7 @@ HTML report + tables + H5AD objects + run manifest
 | `results/merged/07_markers/` | Cluster markers, pseudobulk results, and DE status table |
 | `results/merged/08_annotate/` | Annotated object, annotation summary, and composition table |
 | `results/merged/09_trajectory/` | Optional PAGA and velocity artifacts |
+| `results/merged/10_tertiary/` | Optional group-aware tertiary analysis: figures, tables, and report |
 | `results/multiqc/multiqc_report.html` | Optional raw-FASTQ QC summary or explicit no-FASTQ notice |
 | `logs/` | One log per rule; inspect these first when a job fails or is skipped |
 
@@ -105,6 +108,7 @@ HTML report + tables + H5AD objects + run manifest
 
 - [Complete tutorial](TUTORIAL.md)
 - [Single-cell best-practices reference](https://www.sc-best-practices.org/)
+- [Validated public-data example: GSE221440 glioma progression](docs/gse221440_glioma_progression.md)
 
 ## License
 

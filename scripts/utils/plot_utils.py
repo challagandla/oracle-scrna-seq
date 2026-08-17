@@ -163,28 +163,28 @@ def plot_silhouette(df, configured_res, path):
 
 # ── Markers ──────────────────────────────────────────────────────────────────
 
-def plot_dotplot(adata, cluster_key, n_genes, path):
+def plot_dotplot(adata, cluster_key, n_genes, path, key="rank_genes_groups"):
     sc.pl.rank_genes_groups_dotplot(
         adata, groupby=cluster_key, n_genes=n_genes,
-        show=False, return_fig=False,
+        key=key, show=False, return_fig=False,
     )
     fig = plt.gcf()
     return _savefig(fig, path)
 
 
-def plot_heatmap(adata, cluster_key, n_genes, path):
+def plot_heatmap(adata, cluster_key, n_genes, path, key="rank_genes_groups"):
     sc.pl.rank_genes_groups_heatmap(
         adata, groupby=cluster_key, n_genes=n_genes,
-        show=False, save=False, swap_axes=True,
+        key=key, show=False, save=False, swap_axes=True,
     )
     fig = plt.gcf()
     return _savefig(fig, path)
 
 
-def plot_stacked_violin(adata, cluster_key, n_genes, path):
+def plot_stacked_violin(adata, cluster_key, n_genes, path, key="rank_genes_groups"):
     sc.pl.rank_genes_groups_stacked_violin(
         adata, groupby=cluster_key, n_genes=n_genes,
-        show=False, return_fig=False,
+        key=key, show=False, return_fig=False,
     )
     fig = plt.gcf()
     return _savefig(fig, path)

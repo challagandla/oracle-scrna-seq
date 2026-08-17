@@ -111,12 +111,15 @@ def main(args):
     adata.obs["pass_qc"] = pass_mask
     adata_f = adata[pass_mask].copy()
 
-    # Gene filter
+    # In multi-sample workflows, gene filtering must be deferred until after
+    # concatenation. Filtering each sample independently creates unequal gene
+    # universes and can turn real low-frequency expression into structural
+    # zeros in only some conditions.
     if args.min_cells > 0:
         sc.pp.filter_genes(adata_f, min_cells=args.min_cells)
+        print(f"Genes after per-sample filter: {adata_f.n_vars:,}")
     else:
-        print("Gene filtering deferred until all samples are merged.")
-    print(f"Genes after filter: {adata_f.n_vars:,}")
+        print(f"Gene filtering deferred until sample merge ({adata_f.n_vars:,} genes retained).")
 
     stats_after = summarise_qc(adata_f, label="After QC")
 
@@ -131,6 +134,10 @@ def main(args):
         "after":  stats_after,
         "thresholds": thresholds,
         "gene_counts": gene_counts,
+        "gene_filter": {
+            "min_cells": args.min_cells,
+            "deferred": args.min_cells == 0,
+        },
     }
     with open(os.path.join(args.out, "qc_stats.json"), "w") as f:
         json.dump(stats, f, indent=2)
@@ -150,7 +157,7 @@ if __name__ == "__main__":
     p.add_argument("--mad-mt",       type=float, default=3)
     p.add_argument("--mt-hard",      type=float, default=8)
     p.add_argument("--min-cells",    type=int,   default=0,
-                   help="Use 0 to defer gene filtering until sample merge (recommended)")
+                   help="Per-sample gene filter; use 0 to defer until merge (recommended)")
     p.add_argument("--min-counts",   type=int,   default=500)
     p.add_argument("--min-genes",    type=int,   default=200)
     main(p.parse_args())

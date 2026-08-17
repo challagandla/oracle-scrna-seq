@@ -38,11 +38,23 @@ def run_scrublet(adata, expected_rate=0.06, seed=42):
     try:
         import scrublet as scr
     except ImportError:
-        sys.exit("scrublet not installed. Run: pip install scrublet")
+        print("scrublet package not installed; using Scanpy's native implementation")
+        sc.pp.scrublet(
+            adata,
+            expected_doublet_rate=expected_rate,
+            random_state=42,
+        )
+        predicted = adata.obs["predicted_doublet"].fillna(False).astype(bool)
+        adata.obs["predicted_doublet"] = predicted
+        rate = predicted.mean() * 100
+        print(f"Scanpy Scrublet: {predicted.sum()} doublets detected ({rate:.1f}%)")
+        return None
 
     if adata.n_obs < 30:
         raise ValueError("Scrublet requires at least 30 cells in each capture/library")
     n_components = min(30, adata.n_obs - 1, adata.n_vars - 1)
+    # Scrublet accepts sparse matrices. Keeping the matrix sparse avoids a
+    # multi-gigabyte dense allocation for ordinary 10x datasets.
     counts = adata.X.copy()
     scrub = scr.Scrublet(
         counts,
@@ -56,6 +68,31 @@ def run_scrublet(adata, expected_rate=0.06, seed=42):
     rate = predicted.mean() * 100
     print(f"Scrublet: {predicted.sum()} doublets detected ({rate:.1f}%)")
     return scrub
+
+
+def use_precomputed_doublets(adata, obs_key):
+    """Use submitter-provided doublet calls already stored in ``adata.obs``."""
+    if obs_key not in adata.obs.columns:
+        sys.exit(
+            f"Precomputed doublet key '{obs_key}' not found. "
+            f"Available columns: {list(adata.obs.columns)}"
+        )
+
+    calls = adata.obs[obs_key].astype(str).str.strip().str.lower()
+    doublet_values = {
+        "1", "true", "doublet", "doublet-high confidence",
+        "doublet-low confidence", "doublet_high_confidence",
+        "doublet_low_confidence",
+    }
+    predicted = calls.isin(doublet_values)
+    adata.obs["predicted_doublet"] = predicted.to_numpy(dtype=bool)
+    # A binary score keeps the standard diagnostic plot available while making
+    # clear that this branch consumes calls rather than recomputing a score.
+    adata.obs["doublet_score"] = predicted.to_numpy(dtype=float)
+    print(
+        f"Precomputed calls ({obs_key}): {predicted.sum()} doublets "
+        f"({predicted.mean() * 100:.1f}%)"
+    )
 
 
 def run_scdblfinder(adata, out_dir, expected_rate=0.06, seed=42):
@@ -128,13 +165,15 @@ def main(args):
 
     if args.method == "scrublet":
         run_scrublet(adata, expected_rate=args.expected_rate, seed=args.seed)
-    else:
+    elif args.method == "scdblfinder":
         run_scdblfinder(
             adata,
             args.out,
             expected_rate=args.expected_rate,
             seed=args.seed,
         )
+    else:
+        use_precomputed_doublets(adata, args.precomputed_key)
 
     plot_doublet_hist(adata, args.out)
 
@@ -153,7 +192,8 @@ if __name__ == "__main__":
     p.add_argument("input")
     p.add_argument("--out",            default="results/doublets")
     p.add_argument("--method",         default="scrublet",
-                   choices=["scrublet", "scdblfinder"])
+                   choices=["scrublet", "scdblfinder", "precomputed"])
     p.add_argument("--expected-rate",  type=float, default=0.06)
-    p.add_argument("--seed",           type=int, default=42)
+    p.add_argument("--seed",            type=int, default=42)
+    p.add_argument("--precomputed-key", default="source_doublet")
     main(p.parse_args())

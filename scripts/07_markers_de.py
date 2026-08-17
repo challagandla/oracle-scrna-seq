@@ -45,6 +45,9 @@ def find_markers(adata, cluster_key, method, n_genes, logfc_min, pct_min):
         max_out_group_fraction=0.5,
         key_added=FILTERED_KEY,
     )
+    # Keep the full, H5AD-safe ranking under Scanpy's canonical key. The
+    # filtered object contains NaN placeholders mixed with strings and is used
+    # transiently for export/plots before being removed prior to serialization.
     adata.uns["marker_filter"] = {
         "min_in_group_fraction": float(pct_min),
         "min_log2_fold_change": float(logfc_min),
@@ -237,6 +240,7 @@ def pseudobulk_de(
             try:
                 dataset = DeseqDataSet(counts=counts, metadata=metadata, design=design, quiet=True)
             except TypeError:
+                # PyDESeq2 <0.5 used ``design_factors`` instead of ``design``.
                 dataset = DeseqDataSet(
                     counts=counts,
                     metadata=metadata,
@@ -244,6 +248,7 @@ def pseudobulk_de(
                     quiet=True,
                 )
             dataset.deseq2()
+            # PyDESeq2 contrast order is tested level, then reference level.
             statistics = DeseqStats(
                 dataset,
                 contrast=[condition_key, group2, group1],

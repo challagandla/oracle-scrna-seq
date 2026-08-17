@@ -392,13 +392,16 @@ The barcode-rank figure is a diagnostic of the supplied cell matrix. It is not a
 
 ```yaml
 doublets:
-  method: "scrublet"       # or "scdblfinder"
+  method: "scrublet"       # "scrublet" | "scdblfinder" | "precomputed"
   expected_rate: 0.06
+  precomputed_key: "source_doublet"  # obs column used when method=precomputed
 ```
 
 Run doublet detection per capture. Set the expected rate using the loading concentration and chemistry documentation, not a universal constant. The workflow passes this rate to Scrublet or to scDblFinder's `dbr` parameter. Compare predicted rates across samples and inspect whether flagged cells express incompatible lineage programs.
 
 Neither method is ground truth. A large deviation can reflect incorrect expected rate, strong biological heterogeneity, too few cells, or upstream problems.
+
+Use `method: "precomputed"` only when the submitter shipped trustworthy per-cell doublet calls in `adata.obs` (for example, a public dataset that already ran its own scrublet/scDblFinder pass). The workflow reads `precomputed_key` directly rather than recomputing a score, and records a binary `doublet_score` so the standard diagnostic plot stays available.
 
 ### Normalization
 
@@ -604,6 +607,24 @@ sample01_AAACCCAAGAAACCAT-1	AAACCCAAGAAACCAT:sample01
 Both columns must be one-to-one and unique. `analysis_barcode` is the merged AnnData ID; `loom_barcode` is the original ID in the loom file.
 
 RNA velocity is sensitive to protocol, kinetics, population selection, and model assumptions. Treat arrows and latent time as hypotheses to validate, not proof of lineage.
+
+### Step 10 — Tertiary biological analysis (optional)
+
+```yaml
+tertiary:
+  enabled: false
+  group_key: "condition"
+  group_order: []          # ordered progression/condition labels
+  baseline: ""             # defaults to first group in group_order
+  cell_type_key: ""        # auto: source_cell_type, manual, CellTypist, predicted
+  modules_json: ""         # optional {module_name: [gene, ...]}
+  project_title: ""
+  accession: ""
+  study_url: ""
+  paper_url: ""
+```
+
+This stage runs group-aware biological analysis and figure generation on top of the annotated object — composition shifts, module scores, and pseudo-progression across `group_order`, anchored at `baseline`. It deliberately keeps descriptive, sample-level evidence separate from cell-level inference: when a cohort has only one pooled library per group, cells are nested observations, not biological replicates, and the stage reports effect sizes rather than manufacturing cell-level p-values for group comparisons. Enable it only for studies where that framing is accurate, and read the generated caution note before citing any group effect.
 
 ## 8. Plan and run the workflow
 

@@ -51,6 +51,8 @@ def select_hvg(adata, n_top, flavor, batch_key=None):
 
 
 def plot_hvg_dispersion(adata, path):
+    # Scanpy's public plotting API creates its own axes and does not accept an
+    # ``ax`` argument in supported 1.10/1.11 releases.
     sc.pl.highly_variable_genes(adata, show=False)
     fig = plt.gcf()
     fig.set_size_inches(6, 4)

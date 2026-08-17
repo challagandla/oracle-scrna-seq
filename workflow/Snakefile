@@ -53,6 +53,7 @@ RESOURCE_DEFAULTS = {
     "markers": {"threads": 4, "mem_mb": 24000},
     "annotate": {"threads": 4, "mem_mb": 16000},
     "trajectory": {"threads": 4, "mem_mb": 32000},
+    "tertiary": {"threads": 2, "mem_mb": 16000},
     "report": {"threads": 1, "mem_mb": 8000},
 }
 
@@ -64,10 +65,12 @@ def resource_value(rule_name, key):
 
 
 def result_path(path):
+    """Return a path rooted in this run's configured results directory."""
     return f"{RESULTS_DIR}/{path}"
 
 
 def log_path(path):
+    """Return a path rooted in this run's configured log directory."""
     return f"{LOGS_DIR}/{path}"
 
 # ── Sample sheet ─────────────────────────────────────────────────────────────
@@ -126,6 +129,16 @@ TRAJECTORY_ENABLED = bool(
 )
 TRAJECTORY_H5AD = result_path("merged/09_trajectory/trajectory.h5ad")
 TRAJECTORY_TARGETS = [TRAJECTORY_H5AD] if TRAJECTORY_ENABLED else []
+
+TERTIARY_ENABLED = bool(config.get("tertiary", {}).get("enabled", False))
+TERTIARY_REPORT = result_path("merged/10_tertiary/report.html")
+TERTIARY_SUMMARY = result_path("merged/10_tertiary/summary.json")
+TERTIARY_TARGETS = [TERTIARY_REPORT, TERTIARY_SUMMARY] if TERTIARY_ENABLED else []
+TERTIARY_INPUT = (
+    TRAJECTORY_H5AD
+    if TRAJECTORY_ENABLED
+    else result_path("merged/08_annotate/annotated.h5ad")
+)
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 def get_sample_path(wildcards):
@@ -202,6 +215,7 @@ include: "rules/cluster.smk"
 include: "rules/markers.smk"
 include: "rules/annotate.smk"
 include: "rules/trajectory.smk"
+include: "rules/tertiary.smk"
 include: "rules/report.smk"
 
 # ── Default target ────────────────────────────────────────────────────────────
@@ -230,6 +244,7 @@ rule all:
         result_path("merged/08_annotate/marker_coverage.csv"),
         result_path("merged/08_annotate/composition_by_sample.csv"),
         TRAJECTORY_TARGETS,
+        TERTIARY_TARGETS,
         # HTML reports
         result_path("report.html"),
         result_path("run_manifest.json"),

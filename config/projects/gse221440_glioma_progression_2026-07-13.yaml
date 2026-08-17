@@ -1,0 +1,87 @@
+samples_tsv: "results/gse221440_glioma_progression_2026-07-13/config/samples.tsv"
+results_dir: "results/gse221440_glioma_progression_2026-07-13/analysis"
+logs_dir: "results/gse221440_glioma_progression_2026-07-13/logs"
+
+raw_fastq_qc:
+  enabled: false
+  fastq_screen_conf: "config/fastq_screen.conf.example"
+  fastq_screen_subset: 100000
+
+species: "mouse"
+mt_prefix: ""
+ribo_prefix: ""
+hb_pattern: ""
+
+qc:
+  mad_counts: 5
+  mad_genes: 5
+  mad_mt: 4
+  mt_hard: 15
+  min_cells: 10
+  min_counts: 500
+  min_genes: 200
+
+doublets:
+  method: "precomputed"
+  expected_rate: 0.06
+  precomputed_key: "source_doublet"
+
+normalization:
+  method: "log"
+  target_sum: 10000
+
+hvg_pca:
+  n_top_genes: 3000
+  flavor: "seurat_v3"
+  n_pcs: 50
+  n_pcs_use: 30
+
+# Stage and library are perfectly confounded (one pooled library per stage), so
+# correcting by stage/library would erase the biological progression axis.
+batch:
+  batch_key: ""
+  method: "none"
+  n_latent: 30
+
+embedding:
+  n_neighbors: 20
+  metric: "euclidean"
+  min_dist: 0.3
+  spread: 1.0
+  use_rep: ""
+
+clustering:
+  resolutions: [0.4, 0.6, 0.8, 1.0, 1.2]
+  default_resolution: 0.6
+
+markers:
+  method: "wilcoxon"
+  n_genes: 100
+  logfc_min: 0.25
+  pct_min: 0.1
+  # Formal pseudobulk DE is disabled because there is one pooled library/stage.
+  condition_key: ""
+  group1: ""
+  group2: ""
+
+annotation:
+  markers_json: "config/markers/gse221440_mouse_immune.json"
+  celltypist: false
+  celltypist_model: "Immune_All_Low.pkl"
+  manual_tsv: ""
+
+trajectory:
+  run_paga: true
+  loom_file: ""
+
+tertiary:
+  enabled: true
+  group_key: "condition"
+  group_order: ["no_tumor", "low_grade_glioma", "high_grade_glioma"]
+  baseline: "no_tumor"
+  cell_type_key: "source_cell_type"
+  modules_json: "config/markers/gse221440_progression_modules.json"
+  project_title: "GSE221440 glioma immune progression"
+  accession: "GSE221440"
+  study_url: "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE221440"
+  paper_url: "https://doi.org/10.1016/j.celrep.2023.112197"

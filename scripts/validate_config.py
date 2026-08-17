@@ -160,8 +160,12 @@ def validate_project(config: dict, samples: pd.DataFrame) -> None:
     _number(qc.get("mt_hard", 0), "qc.mt_hard", errors, minimum=0, maximum=100)
 
     doublets = config.get("doublets", {})
-    if doublets.get("method", "scrublet") not in {"scrublet", "scdblfinder"}:
-        errors.append("doublets.method must be scrublet or scdblfinder")
+    if doublets.get("method", "scrublet") not in {"scrublet", "scdblfinder", "precomputed"}:
+        errors.append("doublets.method must be scrublet, scdblfinder, or precomputed")
+    if doublets.get("method") == "precomputed" and not str(
+        doublets.get("precomputed_key", "")
+    ).strip():
+        errors.append("doublets.precomputed_key is required when doublets.method is precomputed")
     _number(
         doublets.get("expected_rate", 0.06),
         "doublets.expected_rate",
